@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        hhvm: ["4.153", "4.168", "26.09.29", "26.12.07"]
+        hhvm: ["4.153", "4.168", "26.09.29", "26.12.07", "26.12.21"]
     runs-on: ubuntu-24.04
     container:
       image: ${{ startsWith(matrix.hhvm, '4') && format('hhvm/hhvm:{0}-latest', matrix.hhvm) || matrix.hhvm == '26.12.07' && format('hersheltheodorelayton/hhvm-full:{0}', matrix.hhvm) || format('ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:{0}', matrix.hhvm) }}
@@ -46,6 +46,9 @@ jobs:
           - skip: false
             checker: strict
             hhvm: "26.12.07"
+          - skip: false
+            checker: strict
+            hhvm: "26.12.21"
     runs-on: ubuntu-24.04
     container:
       image: ${{ startsWith(matrix.hhvm, '4') && format('hhvm/hhvm:{0}-latest', matrix.hhvm) || matrix.hhvm == '26.12.07' && format('hersheltheodorelayton/hhvm-full:{0}', matrix.hhvm) || format('ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:{0}', matrix.hhvm) }}
