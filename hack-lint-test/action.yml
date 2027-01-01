@@ -1,5 +1,5 @@
 name: "HackLintTest"
-description: "Runs the Hack typechecker, linter (HHAST) and tests (HackTest)"
+description: "Runs the Hack typechecker, PhaLinters and TestChain"
 inputs:
   composer_version:
     description: "Composer release selector: latest, major (2), minor (2.10), or exact version (2.10.3)."
@@ -9,11 +9,11 @@ inputs:
     description: "HHVM version (latest/nightly/#.##)"
     required: true
   skip_lint:
-    description: 'Optional. Set to "true" to skip the hhast-lint step.'
+    description: 'Optional. Set to "true" to skip the lint step.'
     required: false
     default: false
   skip_tests:
-    description: 'Optional. Set to "true" to skip the hacktest step.'
+    description: 'Optional. Set to "true" to skip the test step.'
     required: false
     default: false
   skip_production_typecheck:
@@ -33,21 +33,18 @@ inputs:
     default: "hh_client"
   lint_engine:
     description: >
-      Optional. One of "hhast", "pha", or "pha-server"; defaults to "hhast".
-      "hhast" will invoke vendor/hhvm/hhast/bin/hhast-lint
+      Optional. One of "pha" or "pha-server". Defaults to "pha".
       "pha" will invoke vendor/hershel-theodore-layton/portable-hack-ast-linters-server/bin/portable-hack-ast-linters-server-bundled.resource
       "pha-server" requires portable-hack-ast-linters-server >=0.6.1;
       it runs vendor/bin/pha-linters-server.sh -e -d and lints in repo auth mode.
       The extra optimization time pays off for medium-small projects or larger.
     required: false
-    default: "hhast"
+    default: "pha"
   test_engine:
     description: >
-      Optional. Can either be "hacktest" or "test-chain", defaults to "hacktest".
-      "hacktest" will invoke vendor/hhvm/hacktest/bin/hacktest tests/
       "test-chain" will invoke vendor/hershel-theodore-layton/test-chain/bin/test-chain --ci
     required: false
-    default: "hacktest"
+    default: "test-chain"
   lint_args:
     description: >
       Optional. Command line arguments for your linter.
@@ -55,7 +52,7 @@ inputs:
       with directories as a comma-separated list (default: src,tests).
     required: false
   hhvm_flags:
-    description: "Optional. Command line arguments added to direct `hhvm` invocations (hh-autoload, hhast-lint, hacktest). Not used by pha-server."
+    description: "Optional. Command line arguments added to direct `hhvm` invocations (pha and test-chain). Not used by pha-server."
     required: false
 runs:
   using: "composite"
@@ -66,7 +63,6 @@ runs:
       env:
         REQUESTED_COMPOSER_VERSION: ${{ inputs.composer_version }}
       run: |
-        id -u autoloader-user &>/dev/null || useradd -m -u 1001 -c "" -p '!' autoloader-user
         "${GITHUB_ACTION_PATH}/install-composer.sh" "$REQUESTED_COMPOSER_VERSION" "$GITHUB_ACTION_PATH"
     - name: Install Watchman
       shell: bash
@@ -85,12 +81,7 @@ runs:
         COMPOSER_BINARY: ${{ steps.composer.outputs.binary }}
       run: |
         echo "::group::Install project dependencies"
-        FLAGS=""
         VERSION_SPECIFIC_COMPOSER="composer.${{inputs.hhvm}}.json"
-
-        if [ -n "${{inputs.hhvm_flags}}" ]; then
-          FLAGS="--no-autoloader"
-        fi
 
         if [ -f $VERSION_SPECIFIC_COMPOSER ]; then
           COMPOSER=$VERSION_SPECIFIC_COMPOSER
@@ -102,28 +93,7 @@ runs:
 
         echo "Using $COMPOSER"
 
-        COMPOSER=$COMPOSER "$COMPOSER_BINARY" install $FLAGS
-        echo "::endgroup::"
-    - name: Generate autoload map
-      shell: bash
-      run: |
-        echo "::group::Generate autoload map"
-
-        if [ -f vendor/hhvm/hhvm-autoload/bin/hh-autoload.hack ]; then
-          echo "Patch hhvm-autoload so that it can use the built-in hsl."
-
-          sed -i 's/!$have_hsl/!$have_hsl \&\& !\\class_exists("HH\\Lib\\Ref")/' \
-            vendor/hhvm/hhvm-autoload/bin/hh-autoload.hack
-          (
-            set -x
-            hhvm ${{inputs.hhvm_flags}} vendor/hhvm/hhvm-autoload/bin/hh-autoload
-          )
-          cat vendor/autoload.hack
-          hhvm --php ${{inputs.hhvm_flags}} -r "echo (\function_exists('HH\Facts\enabled') && \HH\Facts\enabled() ? 'Using ext_watchman' : 'Using hhvm-autoload');"
-        else
-          echo "HHVM Autoload not detected, skipping this step."
-        fi
-
+        COMPOSER=$COMPOSER "$COMPOSER_BINARY" install
         echo "::endgroup::"
     - name: Typecheck
       shell: bash

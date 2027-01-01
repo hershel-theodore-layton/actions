@@ -16,15 +16,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        hhvm: ["4.153", "4.168", "26.09.29", "26.12.07", "26.12.21"]
+        hhvm: ["26.09.29", "26.12.07", "26.12.21"]
     runs-on: ubuntu-24.04
     container:
-      image: ${{ startsWith(matrix.hhvm, '4') && format('hhvm/hhvm:{0}-latest', matrix.hhvm) || matrix.hhvm == '26.12.07' && format('hersheltheodorelayton/hhvm-full:{0}', matrix.hhvm) || format('ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:{0}', matrix.hhvm) }}
+      image: ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:${{matrix.hhvm}}
     steps:
       - uses: actions/checkout@v2
       - name: Verify typechecking modes and diagnostics
         shell: bash
-        run: sh hack-lint-test/tests/typecheck.sh --integration ${{ !startsWith(matrix.hhvm, '4.') && '--warnings' || '' }}
+        run: sh hack-lint-test/tests/typecheck.sh --integration --warnings
   build:
     name: "Skip: ${{matrix.skip}} Checker: ${{matrix.checker}} (${{matrix.hhvm}})"
     strategy:
@@ -33,10 +33,9 @@ jobs:
         skip: [true, false]
         checker: ["hh_client", "hh_server"]
         hhvm:
-          - "4.153"
-          - "4.168"
           - "25.6.0"
           - "25.7.0"
+          - "25.11.0"
           - "26.03.28"
           - "26.06.05"
         include:
@@ -48,47 +47,31 @@ jobs:
             hhvm: "26.12.07"
           - skip: false
             checker: strict
+            hhvm: "26.12.14"
+          - skip: false
+            checker: strict
             hhvm: "26.12.21"
     runs-on: ubuntu-24.04
     container:
-      image: ${{ startsWith(matrix.hhvm, '4') && format('hhvm/hhvm:{0}-latest', matrix.hhvm) || matrix.hhvm == '26.12.07' && format('hersheltheodorelayton/hhvm-full:{0}', matrix.hhvm) || format('ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:{0}', matrix.hhvm) }}
+      image: ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:${{matrix.hhvm}}
     steps:
       - uses: actions/checkout@v2
       # No way to set working directory for a GitHub Action :(
       - name: Move test files to repository root
         shell: bash
-        env:
-          TEST_PROJECT: ${{ startsWith(matrix.hhvm, '4.') && 'test-project-legacy' || 'test-project-modern' }}
         run: |
           shopt -s dotglob
-          mkdir -p "$RUNNER_TEMP/hack-action-fixtures"
-          mv test-project-legacy test-project-modern "$RUNNER_TEMP/hack-action-fixtures/"
-          mv "$RUNNER_TEMP/hack-action-fixtures/$TEST_PROJECT/"* .
+          mv test-project-modern/* .
+          rmdir test-project-modern
       - name: Watchman Autoload Run
-        uses: ./hack-lint-test
-        with:
-          hhvm: ${{matrix.hhvm}}
-          hhvm_flags: ${{ startsWith(matrix.hhvm, '4') && '-dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db' || '' }}
-          skip_production_typecheck: true
-          skip_lint: ${{matrix.skip || matrix.hhvm == '4.102'}}
-          skip_tests: ${{matrix.skip}}
-          lint_engine: ${{ startsWith(matrix.hhvm, '4.') && 'hhast' || (matrix.checker == 'strict' && 'pha-server' || 'pha') }}
-          test_engine: ${{ startsWith(matrix.hhvm, '4.') && 'hacktest' || 'test-chain' }}
-          typecheck_engine: ${{matrix.checker}}
-      - name: Verify native autoload
-        shell: bash
-        run: hhvm ${{ startsWith(matrix.hhvm, '4.') && '-dhhvm.autoload.enabled=true -dhhvm.autoload.db.path=.var/facts.db' || '' }} check-autoload.hack native
-      - name: HHVM Autoload Run
-        if: startsWith(matrix.hhvm, '4.')
         uses: ./hack-lint-test
         with:
           hhvm: ${{matrix.hhvm}}
           skip_production_typecheck: true
           skip_lint: ${{matrix.skip}}
           skip_tests: ${{matrix.skip}}
-          lint_engine: hhast
+          lint_engine: ${{ matrix.checker == 'strict' && 'pha-server' || 'pha' }}
           typecheck_engine: ${{matrix.checker}}
-      - name: Verify legacy autoload mode
-        if: startsWith(matrix.hhvm, '4.')
+      - name: Verify native autoload
         shell: bash
-        run: hhvm check-autoload.hack legacy
+        run: hhvm check-autoload.hack

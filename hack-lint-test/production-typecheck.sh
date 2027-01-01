@@ -24,7 +24,6 @@ trap 'cleanup "${1:-}"' EXIT
 
 # Keep the checker helpers and Composer available even for self-hosted action CI.
 cp "$action_dir/typecheck.sh" "$action_dir/check-typecheck-result.hack" "$tools_dir/"
-cp "$action_dir/autoload.hhi.in" "$tools_dir/autoload.hhi"
 composer_binary=$(realpath "$(command -v "${COMPOSER_BINARY:-composer}")")
 case "$composer_binary" in
   "$project_dir"/*)
@@ -58,9 +57,4 @@ php -r '
 # Skip root scripts and Composer's PHP autoloader for this Hack typecheck.
 COMPOSER=composer.json "$composer_binary" install \
   --no-dev --no-scripts --no-autoloader --no-interaction
-# Supply generated declarations without executing the autoload generator.
-if [ -d vendor/hhvm/hhvm-autoload ]; then
-  rm -f vendor/autoload.hack
-  cp "$tools_dir/autoload.hhi" vendor/autoload.hhi
-fi
 bash "$tools_dir/typecheck.sh" "${1:-}"

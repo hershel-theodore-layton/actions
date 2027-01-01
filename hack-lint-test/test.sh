@@ -22,12 +22,7 @@ if [ "$SKIP" != "false" ]; then
   exit 1
 fi
 
-if [ "$ENGINE" = "hacktest" ]; then
-(
-  set -x
-  hhvm $FLAGS vendor/hhvm/hacktest/bin/hacktest tests/
-)
-elif [ "$ENGINE" = "test-chain" ]; then
+if [ "$ENGINE" = "test-chain" ]; then
 (
   set -x
   hhvm $FLAGS vendor/hershel-theodore-layton/test-chain/bin/test-chain --ci
