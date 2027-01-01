@@ -102,7 +102,7 @@ function example(int $value)[]: int {
 HACK
 expect_status 0 sh "$action_dir/typecheck.sh" strict
 
-# HHVM 4.x does not report this redundant-assertion warning.
+# The severity of this diagnostic varies across HHVM releases.
 if [ "${2:-}" = '--warnings' ]; then
 cat > example.hack <<'HACK'
 function example(int $value)[]: int {

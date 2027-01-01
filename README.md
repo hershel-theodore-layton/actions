@@ -43,8 +43,6 @@ Set `typecheck_engine: strict` to fail CI on typechecker warnings as well as err
 Strict mode prints the diagnostics even when the checker exits with an error,
 and fails if the checker fails or returns invalid or incomplete JSON.
 It uses HHVM to read the result and does not require `jq`.
-Only diagnostics emitted by the installed typechecker can be caught; HHVM 4.x
-does not emit the newer redundant-assertion warnings.
 The choice of `lint_engine` is separate from typechecker strictness.
 
 After the normal checks, the action also typechecks the production package.
@@ -55,30 +53,17 @@ production dependencies, since a fresh `install --no-dev` otherwise still
 resolves development requirements. Development-specific manifests and
 dependencies cannot mask missing production types. Composer resolves against
 the installed HHVM version. Root Composer scripts and autoload generation are
-skipped. When `hhvm-autoload` is a production dependency, `vendor/autoload.hhi`
-forward declares the symbols normally supplied by its generated map. This
-checks types without executing an autoloader or restoring runtime configuration.
+skipped.
 The same `typecheck_engine` applies, using the project's `.hhconfig` even when
 that file is excluded from the package. Git metadata is retained. This is the
 final step: later workflow steps see the pruned package and production vendor
 directory, not the original development checkout.
 Set `skip_production_typecheck: true` if the workflow needs to defer this step.
 
-This CI runner integrates with:
-
-- HHVM's original Open Source dependencies
-  - [hhvm/hacktest](https://github.com/hhvm/hacktest)
-  - [hhvm/hhast](https://github.com/hhvm/hhast)
-  - [hhvm/hhvm-autoload](https://github.com/hhvm/hhvm-autoload)[^1] and [ext_watchman](https://hhvm.com/blog/2021/05/11/hhvm-4.109.html) autoloading
-- The `HTL\` family of Open Source tools
-  - [PhaLinters](https://github.com/hershel-theodore-layton/portable-hack-ast-linters)
-  - [TestChain](https://github.com/hershel-theodore-layton/test-chain)
-
-CI tests both legacy HHVM autoload and Facts/Watchman autoload on HHVM 4.x,
-using the `test-project-legacy` fixture with HackTest and HHAST. This fixture
-does not depend on PhaLinters. On newer HHVM versions, `test-project-modern` uses
-Facts/Watchman autoload, TestChain, and PhaLinters. The legacy autoloader and
-Facebook test dependencies are only installed in the HHVM 4.x fixture.
+The action uses [PhaLinters](https://github.com/hershel-theodore-layton/portable-hack-ast-linters)
+and [TestChain](https://github.com/hershel-theodore-layton/test-chain).
+The default `lint_engine` is `pha`. Set it to `pha-server` for repo auth mode.
+CI runs the test project with native Facts/Watchman autoload on HHVM 25 and 26.
 
 ## Acknowledgements
 
@@ -98,11 +83,3 @@ publish the `HTL\` family of packages without that strong foundation. The
 `hhvm/` ecosystem is frozen in time, somewhere in 2022. I believe this to be the
 right time to finish replacing the foundations for ones which I can update
 without permission or aid from Facebook (Meta).
-
-[^1]:
-    When you depend on `hhvm/hhvm-autoload`, but you do not depend on other
-    packages from the `hhvm/` ecosystem, the autoloader will fail to initialize.
-    This is because it can not find the `vendor/hhvm/hsl` directory.
-    This search is pointless on [hhvm version 4.108](https://hhvm.com/blog/2021/05/04/hhvm-4.108.html) and above,
-    since these versions of hhvm include the hsl in the hhvm binary.
-    This actions runner patches hhvm-autoload to continue if the hsl is built-in.

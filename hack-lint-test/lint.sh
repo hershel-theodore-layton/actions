@@ -32,12 +32,7 @@ fi
 
 echo "::group::Lint"
 
-if [ "$ENGINE" = "hhast" ]; then
-(
-  set -x
-  hhvm $FLAGS vendor/hhvm/hhast/bin/hhast-lint $ARGS
-)
-elif [ "$ENGINE" = "pha" ]; then
+if [ "$ENGINE" = "pha" ]; then
 (
   set -x
   hhvm $FLAGS vendor/hershel-theodore-layton/portable-hack-ast-linters-server/bin/portable-hack-ast-linters-server-bundled.resource $ARGS
