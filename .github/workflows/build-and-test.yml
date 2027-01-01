@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        hhvm: ["26.09.29", "26.12.07", "26.12.21"]
+        hhvm: ["26.09.29", "26.12.07", "26.12.21", "26.12.28"]
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:${{matrix.hhvm}}
@@ -51,6 +51,9 @@ jobs:
           - skip: false
             checker: strict
             hhvm: "26.12.21"
+          - skip: false
+            checker: strict
+            hhvm: "26.12.28"
     runs-on: ubuntu-24.04
     container:
       image: ghcr.io/hershel-theodore-layton/hhvm-images/hhvm-full:${{matrix.hhvm}}
