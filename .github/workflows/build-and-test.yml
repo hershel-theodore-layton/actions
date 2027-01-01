@@ -66,6 +66,8 @@ jobs:
           shopt -s dotglob
           mv test-project-modern/* .
           rmdir test-project-modern
+          # Exercise native autoloading with a host-owned workspace.
+          chown 1001 .
       - name: Watchman Autoload Run
         uses: ./hack-lint-test
         with:

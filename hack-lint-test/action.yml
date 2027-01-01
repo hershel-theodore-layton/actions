@@ -57,6 +57,14 @@ inputs:
 runs:
   using: "composite"
   steps:
+    - name: Register the workspace owner for native autoloading
+      shell: bash
+      run: |
+        # The host runner owns the mount, but its UID may be unknown in the container.
+        owner=$(stat -c %u .)
+        if ! getent passwd "$owner" >/dev/null; then
+          useradd -m -u "$owner" -p '!' "runner-$owner"
+        fi
     - name: Install Composer
       id: composer
       shell: bash
